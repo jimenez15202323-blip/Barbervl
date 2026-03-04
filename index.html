@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Barber VL"/>
+<title>Barber VL Estudio</title>
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Cinzel:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --gold:#C9A84C;--gold2:#E8C96A;--gold3:rgba(201,168,76,.13);
+  --dark:#0a0a0a;--dark2:#131313;--dark3:#1c1c1c;--dark4:#252525;--dark5:#303030;
+  --text:#F2EFE8;--muted:#666;--muted2:#999;
+  --red:#C94040;--green:#3a9a62;--border:rgba(255,255,255,.07);
+}
+html{background:var(--dark);height:100%}
+body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;height:100%;overflow-x:hidden}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 35%,#1e1500 0%,#0a0a0a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;transition:opacity .5s ease}
+#splash.hide{opacity:0;pointer-events:none}
+.sp-skull svg{width:140px;height:140px;filter:drop-shadow(0 0 24px rgba(201,168,76,.55))}
+.sp-welcome{font-family:'Cinzel',serif;font-size:11px;letter-spacing:5px;color:var(--muted2);text-transform:uppercase;margin-top:20px}
+.sp-name{font-family:'UnifrakturMaguntia',cursive;font-size:44px;color:var(--gold);text-shadow:0 0 30px rgba(201,168,76,.7),0 0 60px rgba(201,168,76,.3);text-align:center;line-height:1.1;margin-top:6px;animation:glow 2s ease-in-out infinite alternate}
+.sp-slogan{font-family:'Cinzel',serif;font-size:10px;letter-spacing:3px;color:var(--muted2);text-transform:uppercase;margin-top:10px;text-align:center}
+.sp-bar{width:130px;height:2px;background:var(--dark4);border-radius:2px;margin-top:36px;overflow:hidden}
+.sp-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));animation:fill 2.2s ease forwards}
+@keyframes glow{from{text-shadow:0 0 20px rgba(201,168,76,.5)}to{text-shadow:0 0 50px rgba(201,168,76,.9),0 0 80px rgba(201,168,76,.3)}}
+@keyframes fill{from{width:0}to{width:100%}}
+
+/* APP */
+#app{display:none;min-height:100%;flex-direction:column}
+#app.show{display:flex}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;gap:10px;color:var(--muted2)}
+.spinner{width:20px;height:20px;border:2px solid var(--dark5);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* HEADER */
+.hdr{background:linear-gradient(180deg,#000 0%,var(--dark2) 100%);border-bottom:1px solid var(--border);padding:0 14px;display:flex;align-items:center;justify-content:space-between;height:56px;position:relative;top:0;z-index:100}
+.hdr-left{display:flex;align-items:center;gap:10px}
+.hdr-skull svg{width:30px;height:30px;filter:drop-shadow(0 0 8px rgba(201,168,76,.4))}
+.logo-gothic{font-family:'UnifrakturMaguntia',cursive;font-size:20px;color:var(--gold);letter-spacing:1px;line-height:1}
+.logo-sub{font-family:'Cinzel',serif;font-size:7px;letter-spacing:3px;color:var(--muted2);text-transform:uppercase}
+.nav{display:flex;gap:2px}
+.nbtn{background:none;border:none;color:var(--muted2);font-size:9px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:6px 10px;border-radius:8px;transition:all .2s;font-family:'DM Sans',sans-serif;line-height:1.5;text-align:center}
+.nbtn.on{color:var(--gold);background:var(--gold3)}
+.nbtn-icon{display:block;font-size:16px;margin-bottom:1px}
+
+/* CONTENT */
+.content{padding:16px 13px 80px;width:100%;max-width:600px;margin:0 auto}
+
+/* CARDS */
+.card{background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:14px}
+.card-title{font-family:'Cinzel',serif;font-size:11px;letter-spacing:2.5px;color:var(--gold);margin-bottom:14px;text-transform:uppercase}
+
+/* FORM */
+.fg{margin-bottom:14px}
+.lbl{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);margin-bottom:7px}
+.inp{width:100%;background:var(--dark3);border:1.5px solid var(--dark5);border-radius:12px;padding:13px 14px;color:var(--text);font-size:16px;outline:none;transition:border-color .2s;font-family:'DM Sans',sans-serif;-webkit-appearance:none;appearance:none;display:block}
+.inp:focus{border-color:var(--gold);background:var(--dark4)}
+.inp-row{display:flex;gap:8px}
+.inp-row .fg{flex:1}
+
+/* SERVICES */
+.sgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.scard{background:var(--dark3);border:2px solid var(--dark5);border-radius:16px;padding:14px 10px;cursor:pointer;text-align:center;transition:all .18s}
+.scard:active{opacity:.8}
+.scard.sel{border-color:var(--gold);background:var(--gold3)}
+.scard-emoji{font-size:26px;margin-bottom:6px;display:block}
+.scard-name{font-size:12px;font-weight:600;margin-bottom:4px;line-height:1.3}
+.scard-price{font-size:20px;font-weight:700;color:var(--gold);font-family:'Cinzel',serif}
+.scard-time{font-size:10px;color:var(--muted2);margin-top:2px}
+
+/* CALENDAR */
+.cal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calnav{background:var(--dark4);border:none;color:var(--text);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center}
+.calmonth{font-family:'Cinzel',serif;font-size:13px;letter-spacing:1px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.caldh{text-align:center;font-size:9px;color:var(--muted2);padding:5px 0;text-transform:uppercase}
+.cald{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;cursor:pointer;border:2px solid transparent;background:none;color:var(--text);font-family:'DM Sans',sans-serif}
+.cald.sel{background:var(--gold)!important;color:#000!important;font-weight:700}
+.cald.tod{border-color:var(--gold);color:var(--gold)}
+.cald.pst{color:#252525;cursor:default}
+.cald.emp{cursor:default}
+.cald.unavl{color:#222;cursor:not-allowed;text-decoration:line-through}
+.cald.avl{color:var(--green)}
+
+/* HOURS */
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.hbtn{background:var(--dark3);border:2px solid var(--dark5);border-radius:10px;padding:10px 4px;text-align:center;font-size:12px;cursor:pointer;color:var(--text);font-family:'DM Sans',sans-serif}
+.hbtn.sel{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700}
+.hbtn.bkd{color:#222;cursor:not-allowed;text-decoration:line-through}
+
+/* BUTTONS */
+.btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:14px 20px;border-radius:14px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border:none;transition:all .18s;width:100%;margin-bottom:9px}
+.btn:last-child{margin-bottom:0}
+.btn-g{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000}
+.btn-g:active{opacity:.85}
+.btn-o{background:none;border:1.5px solid var(--gold);color:var(--gold)}
+.btn-r{background:var(--red);color:#fff}
+.btn-sm{padding:8px 14px;font-size:10px;border-radius:10px;width:auto;margin-bottom:0;display:inline-flex}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1;margin-bottom:0}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* STEPPER */
+.stepper{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px 0 18px}
+.step{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;border:2px solid transparent}
+.step.done{background:var(--gold);color:#000;border-color:var(--gold)}
+.step.cur{border-color:var(--gold);color:var(--gold)}
+.step.fut{background:var(--dark4);color:var(--muted2)}
+.step-line{flex:1;max-width:22px;height:2px;background:var(--dark4)}
+.step-line.done{background:var(--gold)}
+
+/* APPOINTMENT */
+.appt{background:var(--dark3);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:14px;padding:14px;margin-bottom:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.appt.pst{border-left-color:var(--dark5);opacity:.6}
+.appt-date{font-size:10px;color:var(--muted2);margin-bottom:3px}
+.appt-svc{font-size:14px;font-weight:600;margin-bottom:3px}
+.appt-cli{font-size:11px;color:var(--muted2)}
+.appt-price{font-family:'Cinzel',serif;font-size:17px;color:var(--gold);white-space:nowrap;text-align:right}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-top:3px}
+.badge-u{background:rgba(201,168,76,.15);color:var(--gold)}
+.badge-p{background:rgba(100,100,100,.12);color:var(--muted2)}
+
+/* TABS */
+.tabs{display:flex;gap:3px;margin-bottom:14px;background:var(--dark3);padding:3px;border-radius:12px}
+.tab{flex:1;padding:9px 4px;text-align:center;border-radius:10px;cursor:pointer;font-size:9px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;border:none;background:none;color:var(--muted2);transition:all .2s;font-family:'DM Sans',sans-serif}
+.tab.on{background:var(--dark2);color:var(--gold)}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--dark3);border-radius:14px;padding:14px 6px;text-align:center}
+.stat-val{font-family:'Cinzel',serif;font-size:20px;color:var(--gold)}
+.stat-lbl{font-size:9px;color:var(--muted2);text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+
+/* CLIENT ROW */
+.crow{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.crow:last-child{border-bottom:none}
+.cavatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0}
+
+/* HOUR TOGGLES */
+.htoggle{padding:7px 10px;border-radius:8px;border:1.5px solid var(--dark5);background:none;color:var(--muted2);font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif}
+.htoggle.on{background:rgba(58,154,98,.12);border-color:var(--green);color:var(--green)}
+.hwrap{display:flex;flex-wrap:wrap;gap:5px}
+
+/* SERVICE EDITOR */
+.svc-item{background:var(--dark3);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:8px;display:flex;align-items:center;gap:11px}
+.svc-emoji-big{font-size:26px;flex-shrink:0}
+.svc-info{flex:1;min-width:0}
+.svc-info-name{font-size:14px;font-weight:600;margin-bottom:2px}
+.svc-info-sub{font-size:11px;color:var(--muted2)}
+.svc-actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{background:var(--dark4);border:1px solid var(--border);border-radius:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--muted2)}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:500;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px)}
+.modal{background:var(--dark2);border:1px solid var(--border);border-radius:22px 22px 0 0;padding:22px 16px 36px;width:100%;max-width:500px}
+.modal-title{font-family:'Cinzel',serif;font-size:13px;letter-spacing:2px;color:var(--gold);margin-bottom:16px;text-transform:uppercase;text-align:center}
+
+/* TOAST */
+#toast{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:#162016;border:1px solid var(--green);border-radius:12px;padding:11px 18px;font-size:13px;color:var(--green);z-index:800;white-space:nowrap;display:none;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+
+/* LOGIN */
+.loginwrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#1a1400 0%,#0a0a0a 70%)}
+.loginbox{background:var(--dark2);border:1px solid var(--border);border-radius:22px;padding:32px 20px;width:100%;max-width:360px}
+.login-skull{text-align:center;margin-bottom:14px}
+.login-skull svg{width:72px;height:72px;filter:drop-shadow(0 0 14px rgba(201,168,76,.5))}
+.login-gothic{font-family:'UnifrakturMaguntia',cursive;font-size:30px;text-align:center;color:var(--gold);text-shadow:0 0 18px rgba(201,168,76,.4);margin-bottom:4px}
+.login-sub{text-align:center;color:var(--muted2);font-size:9px;letter-spacing:4px;text-transform:uppercase;margin-bottom:24px;font-family:'Cinzel',serif}
+.err-msg{color:var(--red);font-size:12px;margin-top:6px;text-align:center}
+
+
+/* KEYBOARD FIX */
+.inp:focus { position:relative; z-index:1; }
+body { height: 100%; }
+html { height: 100%; }
+@media (max-height: 500px) {
+  .hdr { position: relative !important; }
+  .stepper { margin: 6px 0 10px; }
+  .card { padding: 12px; }
+}
+
+/* MISC */
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+.muted{color:var(--muted2);font-size:12px}
+.tc{text-align:center}
+.ornament{text-align:center;color:var(--gold);font-size:14px;letter-spacing:8px;opacity:.3;margin:10px 0}
+.success-wrap{text-align:center;padding:10px 0}
+.success-icon{font-size:52px;display:block;margin-bottom:12px}
+.success-gothic{font-family:'UnifrakturMaguntia',cursive;font-size:26px;color:var(--gold);text-shadow:0 0 14px rgba(201,168,76,.4);margin-bottom:4px}
+.confirm-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.confirm-row:last-child{border-bottom:none}
+.online-dot{width:7px;height:7px;background:var(--green);border-radius:50%;display:inline-block;margin-right:5px}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="sp-skull" id="splashSkull"></div>
+  <div class="sp-welcome">✦ Bienvenido a ✦</div>
+  <div class="sp-name">Barber VL</div>
+  <div class="sp-slogan">Tu estilo, nuestra pasión</div>
+  <div class="sp-bar"><div class="sp-fill"></div></div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="hdr">
+    <div class="hdr-left" id="secretArea" ontouchend="secretTapFn()" onclick="secretTapFn()" style="cursor:pointer;user-select:none;-webkit-user-select:none;padding:8px 8px 8px 0">
+      <div class="hdr-skull" id="hdrSkull"></div>
+      <div>
+        <div class="logo-gothic">Barber VL</div>
+        <div class="logo-sub"><span class="online-dot"></span>En línea</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nbtn" id="btnC" onclick="go('client')" style="display:none">
+        <span class="nbtn-icon">✂️</span>Clientes
+      </button>
+      <span id="notifBadge" style="display:none;background:var(--red);color:#fff;border-radius:50%;width:16px;height:16px;font-size:9px;align-items:center;justify-content:center;margin-left:3px;font-weight:700"></span>
+    </nav>
+  </header>
+  <div class="content" id="main"></div>
+</div>
+
+<!-- MODAL SERVICIO -->
+<div class="modal-bg" id="svcModal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Nuevo Servicio</div>
+    <div class="fg"><label class="lbl">Emoji</label><input class="inp" id="mEmoji" placeholder="✂️" maxlength="4"/></div>
+    <div class="fg"><label class="lbl">Nombre del servicio</label><input class="inp" id="mName" placeholder="Ej. Corte clásico"/></div>
+    <div class="inp-row">
+      <div class="fg"><label class="lbl">Precio ($)</label><input class="inp" id="mPrice" type="number" placeholder="150" min="1" inputmode="numeric"/></div>
+      <div class="fg"><label class="lbl">Duración (min)</label><input class="inp" id="mDur" type="number" placeholder="30" min="5" inputmode="numeric"/></div>
+    </div>
+    <div id="mErr" class="err-msg" style="display:none"></div>
+    <div style="margin-top:14px">
+      <button class="btn btn-g" onclick="saveSvc()">💾 Guardar</button>
+      <button class="btn btn-o" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── SKULL SVG ──
+const SKULL=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#E8C96A"/><stop offset="100%" stop-color="#C9A84C"/></linearGradient><filter id="glow2"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g transform="translate(100,100) rotate(-45)" filter="url(#glow2)"><circle cx="-28" cy="-52" r="13" fill="none" stroke="url(#lg1)" stroke-width="4"/><circle cx="-28" cy="-52" r="7" fill="none" stroke="url(#lg1)" stroke-width="2.5"/><circle cx="-28" cy="-26" r="13" fill="none" stroke="url(#lg1)" stroke-width="4"/><circle cx="-28" cy="-26" r="7" fill="none" stroke="url(#lg1)" stroke-width="2.5"/><line x1="-28" y1="-13" x2="-28" y2="60" stroke="url(#lg1)" stroke-width="5" stroke-linecap="round"/><path d="M-28 60 L-22 80 L-34 80 Z" fill="url(#lg1)"/><circle cx="-28" cy="0" r="5" fill="#C9A84C" stroke="#E8C96A" stroke-width="1.5"/></g><g transform="translate(100,100) rotate(45)" filter="url(#glow2)"><rect x="14" y="-65" width="32" height="48" rx="8" fill="url(#lg1)"/><rect x="18" y="-61" width="24" height="32" rx="5" fill="#1a1000"/><line x1="22" y1="-55" x2="38" y2="-55" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/><line x1="22" y1="-48" x2="38" y2="-48" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/><line x1="22" y1="-41" x2="38" y2="-41" stroke="#C9A84C" stroke-width="1.5" stroke-linecap="round"/><rect x="12" y="-17" width="36" height="10" rx="3" fill="url(#lg1)"/><rect x="13" y="-7" width="5" height="8" rx="1" fill="url(#lg1)"/><rect x="20" y="-7" width="5" height="8" rx="1" fill="url(#lg1)"/><rect x="27" y="-7" width="5" height="8" rx="1" fill="url(#lg1)"/><rect x="34" y="-7" width="5" height="8" rx="1" fill="url(#lg1)"/><path d="M30 -65 Q30 -78 20 -82 Q10 -86 8 -75" fill="none" stroke="#C9A84C" stroke-width="3" stroke-linecap="round"/></g><circle cx="100" cy="100" r="12" fill="#0a0a0a" stroke="url(#lg1)" stroke-width="2.5"/><circle cx="100" cy="100" r="5" fill="url(#lg1)"/><text x="100" y="22" text-anchor="middle" font-size="10" fill="#C9A84C" opacity="0.7">&#10022;</text><text x="100" y="188" text-anchor="middle" font-size="10" fill="#C9A84C" opacity="0.7">&#10022;</text></svg>`;
+
+// ── FIREBASE CONFIG ──
+const firebaseConfig = {
+  apiKey: "AIzaSyCl9ViiW2z_O7TrELsKGADbXkJ2Sd0xKNc",
+  authDomain: "barber-vl-citas.firebaseapp.com",
+  databaseURL: "https://barber-vl-citas-default-rtdb.firebaseio.com",
+  projectId: "barber-vl-citas",
+  storageBucket: "barber-vl-citas.firebasestorage.app",
+  messagingSenderId: "795930285180",
+  appId: "1:795930285180:web:98b4f334809f91672525f9"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+let messaging = null;
+try { messaging = firebase.messaging(); } catch(e) { console.log('Messaging no disponible:', e); }
+
+// ── VAPID KEY (para notificaciones push) ──
+const VAPID_KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDkBWseIJ9O4tKMoKHcAJEMYZiXEqHv0z';
+
+async function initNotifications() {
+  if (!messaging) return;
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === 'granted') {
+      const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+      if (token) {
+        // Guardar token del dueño en Firebase
+        db.ref('ownerToken').set(token);
+        console.log('Token FCM guardado:', token);
+      }
+    }
+  } catch(e) { console.log('Error notificaciones:', e); }
+}
+
+// Escuchar notificaciones en primer plano
+if (messaging) {
+  messaging.onMessage((payload) => {
+    const title = (payload.notification ? payload.notification.title : 'Barber VL') || 'Barber VL';
+    const body  = (payload.notification ? payload.notification.body : 'Nueva cita')  || 'Nueva cita recibida';
+    toast(body, '🔔');
+    // Mostrar notificación nativa si está permitido
+    if (Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '/icon.png' });
+    }
+  });
+}
+
+// ── REFERENCIAS FIREBASE ──
+const REF = {
+  appointments: db.ref('appointments'),
+  availability:  db.ref('availability'),
+  services:      db.ref('services'),
+};
+
+// ── DATOS EN MEMORIA ──
+let DATA = {
+  appointments: {},
+  availability:  {},
+  services:      {},
+};
+
+// ── SERVICIOS DEFAULT ──
+const DEFAULT_SERVICES = {
+  s1:{id:'s1',emoji:'✂️',name:'Corte de cabello',price:150,dur:30},
+  s2:{id:'s2',emoji:'🪒',name:'Arreglo de barba',price:80,dur:20},
+  s3:{id:'s3',emoji:'💈',name:'Corte + Barba',price:200,dur:50},
+  s4:{id:'s4',emoji:'⚡',name:'Degradado',price:180,dur:40},
+  s5:{id:'s5',emoji:'🔪',name:'Afeitado clásico',price:100,dur:25},
+  s6:{id:'s6',emoji:'👁️',name:'Perfilado de cejas',price:50,dur:15},
+};
+
+const DAYS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const HOURS=['09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30','19:00'];
+const PASS='Victor2026';
+
+function hoy(){const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function dk(y,m,d){return y+'-'+p2(m+1)+'-'+p2(d);}
+function p2(n){return String(n).padStart(2,'0');}
+function fd(s){if(!s)return '';const d=new Date(s+'T12:00:00');return DAYS[d.getDay()]+' '+d.getDate()+' de '+MONTHS[d.getMonth()]+' '+d.getFullYear();}
+function eid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function getServices(){return Object.values(DATA.services).length?Object.values(DATA.services):Object.values(DEFAULT_SERVICES);}
+function getAppointments(){return Object.values(DATA.appointments||{});}
+function getAvailability(ds){return DATA.availability[ds]||[];}
+function dayFree(ds){const a=getAvailability(ds);if(!a.length)return false;const b=getAppointments().filter(x=>x.date===ds).map(x=>x.hour);return a.some(h=>!b.includes(h));}
+
+let _t;
+function toast(msg,ic='✅'){
+  const el=document.getElementById('toast');
+  el.innerHTML=ic+' '+msg;el.style.display='flex';
+  clearTimeout(_t);_t=setTimeout(()=>el.style.display='none',3500);
+}
+
+// ── STATE ──
+let S={
+  mode:'client',auth:false,loaded:false,
+  step:1,view:'new',
+  form:{name:'',phone:'',svc:null,date:'',hour:''},
+  cy:new Date().getFullYear(),cm:new Date().getMonth(),
+  hn:'',hr:null,
+  otab:'dash',os:'',sd:hoy(),
+  oy:new Date().getFullYear(),om:new Date().getMonth(),
+  pass:'',perr:false,
+};
+
+function set(p){Object.assign(S,typeof p==='function'?p(S):p);draw();}
+
+function draw(){
+  const bc=document.getElementById('btnC'),bo=document.getElementById('btnO');
+  if(bc)bc.classList.toggle('on',S.mode==='client');
+
+  if(S.mode==='owner-login'&&!S.auth){
+    let lo=document.getElementById('loginOverlay');
+    if(!lo){
+      document.body.insertAdjacentHTML('beforeend','<div id="loginOverlay" style="position:fixed;inset:0;z-index:200;background:var(--dark)"></div>');
+      lo=document.getElementById('loginOverlay');
+    }
+    lo.innerHTML=bLogin();
+    setTimeout(()=>document.getElementById('pi')&&document.getElementById('pi').focus(),100);
+    return;
+  }
+  const lo=document.getElementById('loginOverlay');
+  if(lo)lo.remove();
+  const el=document.getElementById('main');
+  if(el)el.innerHTML=S.mode==='client'?bClient():bOwner();
+}
+
+// ── FIREBASE LISTENERS ──
+function startListeners(){
+  // Escuchar notificaciones nuevas en tiempo real (para el dueño)
+  // Todas las notificaciones
+  db.ref('notifications').on('value', snap => {
+    DATA.notifications = snap.val()||{};
+  });
+  // Badge solo no leídas
+  db.ref('notifications').orderByChild('read').equalTo(false).on('value', snap => {
+    const count = snap.numChildren();
+    const badge = document.getElementById('notifBadge');
+    if (badge) {
+      badge.textContent = count > 0 ? count : '';
+      badge.style.display = count > 0 ? 'flex' : 'none';
+    }
+    // Toast en tiempo real para el dueño
+    if (S.auth && S.mode === 'owner' && count > 0) {
+      snap.forEach(child => {
+        const n = child.val();
+        if (!n._shown && n.client) {
+          toast('Nueva cita: '+n.client+' · '+n.service, '🔔');
+          child.ref.update({_shown: true});
+        }
+      });
+    }
+  });
+  // Servicios
+  REF.services.on('value', snap=>{
+    DATA.services = snap.val()||{};
+    if(!snap.val()){REF.services.set(DEFAULT_SERVICES);}
+    if(S.loaded)draw();
+  });
+  // Citas
+  REF.appointments.on('value', snap=>{
+    DATA.appointments = snap.val()||{};
+    if(S.loaded)draw();
+  });
+  // Disponibilidad
+  REF.availability.on('value', snap=>{
+    DATA.availability = snap.val()||{};
+    S.loaded=true;
+    draw();
+  });
+}
+
+// ── SPLASH ──
+// Registrar Service Worker inline
+if ('serviceWorker' in navigator) {
+  const swCode = `
+importScripts('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js');
+firebase.initializeApp({
+  apiKey: "AIzaSyCl9ViiW2z_O7TrELsKGADbXkJ2Sd0xKNc",
+  authDomain: "barber-vl-citas.firebaseapp.com",
+  databaseURL: "https://barber-vl-citas-default-rtdb.firebaseio.com",
+  projectId: "barber-vl-citas",
+  storageBucket: "barber-vl-citas.firebasestorage.app",
+  messagingSenderId: "795930285180",
+  appId: "1:795930285180:web:98b4f334809f91672525f9"
+});
+const messaging = firebase.messaging();
+messaging.onBackgroundMessage((payload) => {
+  const title = (payload.notification ? payload.notification.title : 'Barber VL') || 'Barber VL - Nueva Cita';
+  const body  = (payload.notification ? payload.notification.body : 'Nueva cita')  || 'Tienes una nueva cita';
+  self.registration.showNotification(title, {
+    body, icon: '/icon.png', vibrate: [200,100,200], tag: 'nueva-cita'
+  });
+});
+  `;
+  const blob = new Blob([swCode], {type: 'application/javascript'});
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).then(reg => {
+    console.log('SW registrado', reg);
+  }).catch(e => console.log('SW error:', e));
+}
+
+window.addEventListener('load',()=>{
+  document.getElementById('splashSkull').innerHTML=SKULL;
+  document.getElementById('hdrSkull').innerHTML=SKULL;
+  startListeners();
+  setTimeout(()=>{
+    const sp=document.getElementById('splash');
+    sp.classList.add('hide');
+    setTimeout(()=>{
+      sp.style.display='none';
+      document.getElementById('app').classList.add('show');
+      draw();
+    },500);
+  },2500);
+});
+
+// ── CLIENT ──
+function bClient(){
+  if(!S.loaded)return'<div class="loading"><div class="spinner"></div> Conectando...</div>';
+  if(S.view==='history')return bHist();
+  if(S.step===6)return bSuccess();
+  return bStepper()+[bS1,bS2,bS3,bS4,bS5][S.step-1]();
+}
+
+function bStepper(){
+  let h='<div class="stepper">';
+  for(let i=1;i<=5;i++){
+    h+=`<div class="step ${S.step>i?'done':S.step===i?'cur':'fut'}">${S.step>i?'✓':i}</div>`;
+    if(i<5)h+=`<div class="step-line ${S.step>i?'done':''}"></div>`;
+  }
+  return h+'</div>';
+}
+
+function bS1(){
+  return `<div class="card">
+    <div class="card-title">¿Cómo te llamas?</div>
+    <div class="fg"><label class="lbl">Nombre completo</label>
+      <input class="inp" type="text" autocomplete="name" placeholder="Ej. Carlos Martínez" value="${esc(S.form.name)}" oninput="sf('name',this.value)"/></div>
+    <div class="fg"><label class="lbl">Teléfono (opcional)</label>
+      <input class="inp" type="tel" autocomplete="tel" placeholder="Ej. 555-1234" value="${esc(S.form.phone)}" oninput="sf('phone',this.value)"/></div>
+    <button class="btn btn-g" ${!S.form.name.trim()?'disabled':''} onclick="set({step:2})">Continuar →</button>
+    <div class="divider"></div>
+    <button class="btn btn-o" onclick="set({view:'history',hr:null,hn:''})">📋 Ver mi historial</button>
+  </div>`;
+}
+
+function bS2(){
+  const svcs=getServices();
+  return `<div class="card">
+    <div class="card-title">Elige un servicio</div>
+    <div class="sgrid">${svcs.map(sv=>`
+      <div class="scard ${S.form.svc===sv.id?'sel':''}" onclick="sf('svc','${sv.id}')">
+        <span class="scard-emoji">${sv.emoji}</span>
+        <div class="scard-name">${esc(sv.name)}</div>
+        <div class="scard-price">$${sv.price}</div>
+        <div class="scard-time">${sv.dur} min</div>
+      </div>`).join('')}</div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-o" onclick="set({step:1})">← Atrás</button>
+      <button class="btn btn-g" ${!S.form.svc?'disabled':''} onclick="set({step:3})">Siguiente →</button>
+    </div>
+  </div>`;
+}
+
+function bS3(){
+  const today=hoy(),dim=new Date(S.cy,S.cm+1,0).getDate(),fd2=new Date(S.cy,S.cm,1).getDay();
+  let cells=DAYS.map(d=>`<div class="caldh">${d}</div>`).join('');
+  for(let i=0;i<fd2;i++)cells+=`<div class="cald emp"></div>`;
+  for(let day=1;day<=dim;day++){
+    const ds=dk(S.cy,S.cm,day),past=ds<today,free=dayFree(ds),tod=ds===today,sel=ds===S.form.date;
+    let c='cald';
+    if(past)c+=' pst';else if(!free)c+=' unavl';else c+=' avl';
+    if(tod&&!past)c+=' tod';if(sel)c+=' sel';
+    cells+=`<button class="${c}" ${(!past&&free)?`onclick="pd('${ds}')"`:''}>${day}</button>`;
+  }
+  return `<div class="card">
+    <div class="card-title">Elige una fecha</div>
+    <div class="cal-hdr">
+      <button class="calnav" onclick="pm()">‹</button>
+      <span class="calmonth">${MONTHS[S.cm]} ${S.cy}</span>
+      <button class="calnav" onclick="nm()">›</button>
+    </div>
+    <div class="calgrid">${cells}</div>
+    <p class="muted" style="margin-top:8px;font-size:10px"><span style="color:var(--green)">Verde</span> = disponible</p>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-o" onclick="set({step:2})">← Atrás</button>
+      <button class="btn btn-g" ${!S.form.date?'disabled':''} onclick="set({step:4})">Siguiente →</button>
+    </div>
+  </div>`;
+}
+
+function bS4(){
+  const avail=getAvailability(S.form.date);
+  const bkd=getAppointments().filter(a=>a.date===S.form.date).map(a=>a.hour);
+  let btns=avail.length===0
+    ?`<p style="color:var(--red);font-size:13px;margin-top:10px;text-align:center">No hay horarios disponibles este día.</p>`
+    :`<div class="hgrid">${avail.map(h=>{const b=bkd.includes(h),sel=S.form.hour===h;return`<button class="hbtn ${sel?'sel':''} ${b?'bkd':''}" ${b?'disabled':''} onclick="sf('hour','${h}')">${h}</button>`;}).join('')}</div>`;
+  return `<div class="card">
+    <div class="card-title">Elige un horario</div>
+    <p class="muted" style="margin-bottom:6px">📅 ${fd(S.form.date)}</p>
+    ${btns}
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn btn-o" onclick="set({step:3,form:Object.assign({},S.form,{hour:''})})">← Atrás</button>
+      <button class="btn btn-g" ${!S.form.hour?'disabled':''} onclick="set({step:5})">Siguiente →</button>
+    </div>
+  </div>`;
+}
+
+function bS5(){
+  const sv=getServices().find(x=>x.id===S.form.svc);
+  const rows=[
+    ['👤','Cliente',S.form.name],
+    ['✂️','Servicio',sv?`${sv.emoji} ${sv.name}`:''],
+    ['📅','Fecha',fd(S.form.date)],
+    ['🕐','Hora',S.form.hour],
+    ['💰','Precio',`$${(sv ? sv.price : '')}`],
+    ['⏱','Duración',`${(sv ? sv.dur : '')} min`],
+  ].map(function(r){var ic=r[0],k=r[1],v=r[2]; return `<div class="confirm-row"><span class="muted">${ic} ${k}</span><span style="font-weight:600;font-size:13px;color:${k==='Precio'?'var(--gold)':'var(--text)'}">${esc(String(v))}</span></div>`;}).join('');
+  return `<div class="card">
+    <div class="card-title">Confirma tu cita</div>
+    <div style="margin-bottom:16px">${rows}</div>
+    <div class="btn-row">
+      <button class="btn btn-o" onclick="set({step:4})">← Atrás</button>
+      <button class="btn btn-g" onclick="book()">✅ Confirmar</button>
+    </div>
+  </div>`;
+}
+
+function bSuccess(){
+  const sv=getServices().find(x=>x.id===S.form.svc);
+  return `<div class="card success-wrap">
+    <span class="success-icon">💈</span>
+    <div class="success-gothic">Barber VL</div>
+    <p class="muted" style="margin-bottom:14px">¡Tu cita está confirmada!</p>
+    <div style="background:var(--dark3);border-radius:14px;padding:14px;margin-bottom:16px;text-align:left">
+      <div class="confirm-row"><span class="muted">Servicio</span><span style="font-weight:600">${(sv ? sv.emoji : '')} ${(sv ? sv.name : '')}</span></div>
+      <div class="confirm-row"><span class="muted">Fecha</span><span style="font-weight:600">${fd(S.form.date)}</span></div>
+      <div class="confirm-row"><span class="muted">Hora</span><span style="font-weight:600">${S.form.hour}</span></div>
+      <div class="confirm-row"><span class="muted">Total</span><span style="font-weight:700;color:var(--gold);font-family:'Cinzel',serif;font-size:18px">$${(sv ? sv.price : '')}</span></div>
+    </div>
+    <div class="ornament">✦ ✦ ✦</div>
+    <p class="muted" style="font-size:11px;margin-bottom:14px">📸 Guarda una captura como comprobante</p>
+    <button class="btn btn-g" onclick="reset()">Nueva cita</button>
+    <button class="btn btn-o" onclick="myhist()">Ver mi historial</button>
+  </div>`;
+}
+
+function bHist(){
+  const today=hoy();
+  let res='';
+  if(S.hr!==null){
+    if(!S.hr.length)res='<p class="muted tc" style="margin-top:14px">No se encontraron citas.</p>';
+    else res=S.hr.map(a=>{const p=a.date<today;return`<div class="appt ${p?'pst':''}">
+      <div><div class="appt-date">${fd(a.date)} · ${a.hour}</div><div class="appt-svc">${a.service}</div><div class="appt-cli">👤 ${esc(a.name)}</div></div>
+      <div><div class="appt-price">$${a.price}</div><span class="badge ${p?'badge-p':'badge-u'}">${p?'Listo':'Próxima'}</span></div>
+    </div>`;}).join('');
+  }
+  return `<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <button class="btn btn-o btn-sm" onclick="set({view:'new',hr:null,hn:''})">← Volver</button>
+    <span style="font-family:'Cinzel',serif;color:var(--gold);font-size:11px;letter-spacing:2px">MI HISTORIAL</span>
+  </div>
+  <div class="card">
+    <div class="fg"><label class="lbl">Busca por tu nombre</label>
+      <div style="display:flex;gap:8px">
+        <input class="inp" type="text" placeholder="Tu nombre..." value="${esc(S.hn)}" oninput="set({hn:this.value})" onkeydown="if(event.key==='Enter')srch()" style="flex:1"/>
+        <button class="btn btn-g btn-sm" onclick="srch()">Buscar</button>
+      </div>
+    </div>
+    ${res}
+  </div>`;
+}
+
+// ── OWNER ──
+function bLogin(){
+  return `<div class="loginwrap"><div class="loginbox">
+    <div class="login-skull">${SKULL}</div>
+    <div class="login-gothic">Barber VL</div>
+    <div class="login-sub">Panel del Dueño</div>
+    <div class="fg"><label class="lbl">Contraseña</label>
+      <input type="password" class="inp" id="pi" placeholder="••••••••" value="${esc(S.pass)}"
+        oninput="set({pass:this.value,perr:false})" onkeydown="if(event.key==='Enter')login2()"/>
+      ${S.perr?'<div class="err-msg">Contraseña incorrecta</div>':''}
+    </div>
+    <button class="btn btn-g" onclick="login2()">Entrar →</button>
+  </div></div>`;
+}
+
+function bOwner(){
+  if(!S.loaded)return'<div class="loading"><div class="spinner"></div> Cargando datos...</div>';
+  const tabs=[['dash','📊','Dashboard'],['citas','📋','Citas'],['clientes','👥','Clientes'],['servicios','✂️','Servicios'],['disp','🗓','Horarios'],['notif','🔔','Alertas']];
+  return `<div class="tabs">${tabs.map(function(t){var k=t[0],ic=t[1],l=t[2]; return `<button class="tab ${S.otab===k?'on':''}" onclick="set({otab:'${k}'})">${ic} ${l}</button>`;}).join('')}</div>
+  ${S.otab==='dash'?bODash():''}${S.otab==='citas'?bOCitas():''}${S.otab==='clientes'?bOClientes():''}${S.otab==='servicios'?bOSvcs():''}${S.otab==='disp'?bODisp():''}${S.otab==='notif'?bONotif():''}` ;
+}
+
+function bODash(){
+  const today=hoy(),ap=getAppointments();
+  const up=ap.filter(a=>a.date>=today).sort((a,b)=>a.date.localeCompare(b.date)||a.hour.localeCompare(b.hour));
+  const cl=[...new Set(ap.map(a=>a.name))];
+  const rev=ap.filter(a=>a.date<today).reduce((s,a)=>s+a.price,0);
+  return `<div class="stats">
+    <div class="stat"><div class="stat-val">${up.length}</div><div class="stat-lbl">Próximas</div></div>
+    <div class="stat"><div class="stat-val">${cl.length}</div><div class="stat-lbl">Clientes</div></div>
+    <div class="stat"><div class="stat-val">$${rev}</div><div class="stat-lbl">Ingresos</div></div>
+  </div>
+  <div class="card"><div class="card-title">Próximas citas</div>
+    ${up.slice(0,8).map(a=>`<div class="appt">
+      <div><div class="appt-date">${fd(a.date)} · ${a.hour}</div><div class="appt-svc">${a.service}</div><div class="appt-cli">👤 ${esc(a.name)}${a.phone?' · 📞 '+esc(a.phone):''}</div></div>
+      <div class="appt-price">$${a.price}</div>
+    </div>`).join('')||'<p class="muted tc">Sin citas próximas.</p>'}
+  </div>`;
+}
+
+function bOCitas(){
+  const today=hoy(),q=S.os.toLowerCase();
+  const ap=getAppointments();
+  const list=q?ap.filter(a=>a.name.toLowerCase().includes(q)):ap;
+  return `<div class="card"><div class="card-title">Historial de citas</div>
+    <div class="fg"><input class="inp" type="text" placeholder="Buscar por nombre..." value="${esc(S.os)}" oninput="set({os:this.value})"/></div>
+    ${[...list].sort((a,b)=>b.date.localeCompare(a.date)).map(a=>{const p=a.date<today;return`<div class="appt ${p?'pst':''}">
+      <div><div class="appt-date">${fd(a.date)} · ${a.hour}</div><div class="appt-svc">${a.service}</div><div class="appt-cli">👤 ${esc(a.name)}${a.phone?' · 📞 '+esc(a.phone):''}</div></div>
+      <div style="text-align:right"><div class="appt-price">$${a.price}</div><span class="badge ${p?'badge-p':'badge-u'}">${p?'Listo':'Próxima'}</span><br/>
+      <button class="btn btn-r btn-sm" style="margin-top:6px" onclick="delAppt('${a.id}')">🗑</button></div>
+    </div>`;}).join('')||'<p class="muted tc">Sin resultados.</p>'}
+  </div>`;
+}
+
+function bOClientes(){
+  const today=hoy(),ap=getAppointments(),cl=[...new Set(ap.map(a=>a.name))];
+  return `<div class="card"><div class="card-title">Clientes (${cl.length})</div>
+    ${cl.map(n=>{const ca=ap.filter(a=>a.name===n),last=[...ca].sort((a,b)=>b.date.localeCompare(a.date))[0],g=ca.filter(a=>a.date<today).reduce((s,a)=>s+a.price,0);
+      return`<div class="crow">
+        <div style="display:flex;align-items:center;gap:11px">
+          <div class="cavatar">${n[0].toUpperCase()}</div>
+          <div><div style="font-weight:600;font-size:14px">${esc(n)}</div><div class="muted">${last?fd(last.date):'Sin citas'} · ${ca.length} cita${ca.length!==1?'s':''}</div></div>
+        </div>
+        <div style="text-align:right"><div style="font-family:'Cinzel',serif;color:var(--gold);font-size:15px;font-weight:700">$${g}</div><div class="muted">gastado</div></div>
+      </div>`;}).join('')||'<p class="muted tc">Sin clientes aún.</p>'}
+  </div>`;
+}
+
+function bOSvcs(){
+  return `<div class="card"><div class="card-title">Mis Servicios</div>
+    ${getServices().map(sv=>`<div class="svc-item">
+      <div class="svc-emoji-big">${sv.emoji}</div>
+      <div class="svc-info"><div class="svc-info-name">${esc(sv.name)}</div><div class="svc-info-sub">$${sv.price} · ${sv.dur} min</div></div>
+      <div class="svc-actions">
+        <button class="icon-btn" onclick="editSvc('${sv.id}')">✏️</button>
+        <button class="icon-btn" onclick="delSvc('${sv.id}')">🗑</button>
+      </div>
+    </div>`).join('')}
+    <button class="btn btn-g" style="margin-top:8px" onclick="newSvc()">+ Agregar servicio</button>
+  </div>`;
+}
+
+function bODisp(){
+  const dim=new Date(S.oy,S.om+1,0).getDate(),fd2=new Date(S.oy,S.om,1).getDay();
+  let cells=DAYS.map(d=>`<div class="caldh">${d}</div>`).join('');
+  for(let i=0;i<fd2;i++)cells+=`<div class="cald emp"></div>`;
+  for(let day=1;day<=dim;day++){
+    const ds=dk(S.oy,S.om,day),has=(DATA.availability[ds]||[]).length>0,sel=ds===S.sd;
+    cells+=`<button class="cald ${sel?'sel':''} ${has&&!sel?'avl':''}" onclick="set({sd:'${ds}'})">${day}</button>`;
+  }
+  const sa=getAvailability(S.sd);
+  return `<div class="card"><div class="card-title">Gestionar Horarios</div>
+    <p class="muted" style="margin-bottom:12px;font-size:11px">Selecciona un día y activa las horas disponibles.</p>
+    <div class="cal-hdr">
+      <button class="calnav" onclick="pom()">‹</button>
+      <span class="calmonth">${MONTHS[S.om]} ${S.oy}</span>
+      <button class="calnav" onclick="nom()">›</button>
+    </div>
+    <div class="calgrid" style="margin-bottom:16px">${cells}</div>
+    <div style="background:var(--dark3);border-radius:14px;padding:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <span style="font-weight:600;font-size:13px">📅 ${fd(S.sd)}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-o btn-sm" onclick="openAll('${S.sd}')">Abrir todo</button>
+          <button class="btn btn-r btn-sm" onclick="closeAll('${S.sd}')">Cerrar todo</button>
+        </div>
+      </div>
+      <div class="hwrap">${HOURS.map(h=>`<button class="htoggle ${sa.includes(h)?'on':''}" onclick="th('${S.sd}','${h}')">${h}</button>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+
+// ── ACCESO SECRETO DUEÑO (5 toques en el logo) ──
+let _tapCount = 0, _tapTimer = null;
+function secretTapFn() {
+  _tapCount++;
+  clearTimeout(_tapTimer);
+  if (_tapCount >= 5) {
+    _tapCount = 0;
+    go('owner-login');
+  } else {
+    _tapTimer = setTimeout(() => { _tapCount = 0; }, 3000);
+  }
+}
+
+// ── KEYBOARD FIX para Android WebView ──
+// KEYBOARD FIX ANDROID
+document.addEventListener('focusin', function(e) {
+  if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+    setTimeout(function() {
+      e.target.scrollIntoView({block:'center'});
+      window.scrollBy(0, -60);
+    }, 500);
+  }
+});
+// Prevent page scroll on input focus
+document.addEventListener('touchstart', function(e){}, {passive:true});
+
+// ── NOTIFICACIONES ──
+function bONotif(){
+  let html = '<div class="card"><div class="card-title">🔔 Alertas de Citas</div>';
+  html += '<button class="btn btn-o btn-sm" style="margin-bottom:14px" onclick="markAllRead()">✓ Marcar todas como leídas</button>';
+  const notifRef = db.ref('notifications');
+  // Mostrar datos desde DATA.notifications
+  const notifs = Object.entries(DATA.notifications||{}).sort((a,b)=>(b[1].createdAt && a[1].createdAt ? b[1].createdAt.localeCompare(a[1].createdAt) : 0));
+  if(!notifs.length){
+    html += '<p class="muted tc">Sin alertas por ahora.</p>';
+  } else {
+    notifs.slice(0,20).forEach(([key,n])=>{
+      const isNew = !n.read;
+      html += `<div style="background:${isNew?'rgba(201,168,76,.08)':'var(--dark3)'};border:1px solid ${isNew?'var(--gold)':'var(--border)'};border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:${isNew?'var(--gold)':'var(--text)'}">👤 ${esc(n.client||'')} ${isNew?'<span style=\"background:var(--gold);color:#000;border-radius:4px;padding:1px 5px;font-size:9px;margin-left:4px\">NUEVA</span>':''}</div>
+          <div style="font-size:11px;color:var(--muted2);margin-top:3px">✂️ ${esc(n.service||'')} · 📅 ${esc(n.date||'')} ${esc(n.hour||'')}</div>
+        </div>
+        <button class="btn btn-o btn-sm" onclick="markRead('${key}')">✓</button>
+      </div>`;
+    });
+  }
+  html += '</div>';
+  return html;
+}
+
+function markRead(key){
+  db.ref('notifications/'+key).update({read:true});
+  toast('Marcada como leída','✓');
+}
+function markAllRead(){
+  db.ref('notifications').once('value', snap=>{
+    const updates={};
+    snap.forEach(child=>{ updates[child.key+'/read']=true; });
+    db.ref('notifications').update(updates);
+    toast('Todas marcadas como leídas','✓');
+  });
+}
+
+// ── ACCIONES ──
+function go(m){if(m==='owner-login'){S.auth?set({mode:'owner'}):set({mode:'owner-login',pass:'',perr:false});}else set({mode:m});}
+function login2(){
+  if(S.pass===PASS){
+    set({auth:true,mode:'owner'});
+    initNotifications();
+  } else {
+    set({perr:true});
+  }
+}
+function sf(k,v){const f=Object.assign({},S.form);f[k]=v;set({form:f});}
+function pd(ds){const f=Object.assign({},S.form);f.date=ds;f.hour='';set({form:f});}
+function pm(){S.cm===0?set({cm:11,cy:S.cy-1}):set({cm:S.cm-1});}
+function nm(){S.cm===11?set({cm:0,cy:S.cy+1}):set({cm:S.cm+1});}
+function pom(){S.om===0?set({om:11,oy:S.oy-1}):set({om:S.om-1});}
+function nom(){S.om===11?set({om:0,oy:S.oy+1}):set({om:S.om+1});}
+
+function book(){
+  const f=S.form,sv=getServices().find(x=>x.id===f.svc);
+  const appt={id:eid(),name:f.name.trim(),phone:f.phone.trim(),service:sv.emoji+' '+sv.name,price:sv.price,date:f.date,hour:f.hour,createdAt:new Date().toISOString()};
+  REF.appointments.child(appt.id).set(appt);
+  // Guardar notificación pendiente para el dueño
+  db.ref('notifications').push({
+    title: '💈 Nueva cita - Barber VL',
+    body: f.name.trim()+' · '+sv.name+' · '+fd(f.date)+' '+f.hour,
+    date: f.date,
+    hour: f.hour,
+    client: f.name.trim(),
+    service: sv.name,
+    read: false,
+    createdAt: new Date().toISOString()
+  });
+  toast('¡Cita confirmada! '+fd(f.date)+' a las '+f.hour,'💈');
+  set({step:6});
+}
+
+function reset(){set({step:1,form:{name:'',phone:'',svc:null,date:'',hour:''},view:'new'});}
+
+function myhist(){
+  const n=S.form.name.toLowerCase();
+  const r=getAppointments().filter(a=>a.name.toLowerCase()===n).sort((a,b)=>b.date.localeCompare(a.date));
+  set({view:'history',hn:S.form.name,hr:r});
+}
+
+function srch(){
+  const q=S.hn.trim().toLowerCase();
+  if(!q)return;
+  set({hr:getAppointments().filter(a=>a.name.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date))});
+}
+
+function delAppt(id){
+  if(!confirm('¿Eliminar esta cita?'))return;
+  REF.appointments.child(id).remove();
+  toast('Cita eliminada','🗑');
+}
+
+function th(ds,h){
+  const a=[...getAvailability(ds)];
+  const idx=a.indexOf(h);
+  if(idx>=0)a.splice(idx,1);else a.push(h);
+  a.sort();
+  REF.availability.child(ds).set(a.length?a:null);
+}
+
+function openAll(ds){REF.availability.child(ds).set([...HOURS]);toast('Día abierto','✅');}
+function closeAll(ds){REF.availability.child(ds).remove();toast('Día cerrado','🚫');}
+
+let _editId=null;
+function newSvc(){_editId=null;document.getElementById('modalTitle').textContent='Nuevo Servicio';document.getElementById('mEmoji').value='✂️';document.getElementById('mName').value='';document.getElementById('mPrice').value='';document.getElementById('mDur').value='30';document.getElementById('mErr').style.display='none';document.getElementById('svcModal').style.display='flex';}
+function editSvc(id){const sv=getServices().find(x=>x.id===id);if(!sv)return;_editId=id;document.getElementById('modalTitle').textContent='Editar Servicio';document.getElementById('mEmoji').value=sv.emoji;document.getElementById('mName').value=sv.name;document.getElementById('mPrice').value=sv.price;document.getElementById('mDur').value=sv.dur;document.getElementById('mErr').style.display='none';document.getElementById('svcModal').style.display='flex';}
+
+function saveSvc(){
+  const emoji=document.getElementById('mEmoji').value.trim()||'✂️';
+  const name=document.getElementById('mName').value.trim();
+  const price=parseInt(document.getElementById('mPrice').value)||0;
+  const dur=parseInt(document.getElementById('mDur').value)||30;
+  const err=document.getElementById('mErr');
+  if(!name){err.textContent='El nombre es obligatorio';err.style.display='block';return;}
+  if(price<=0){err.textContent='El precio debe ser mayor a 0';err.style.display='block';return;}
+  const id=_editId||eid();
+  REF.services.child(id).set({id,emoji,name,price,dur});
+  toast(_editId?'Servicio actualizado':'Servicio agregado',_editId?'✏️':'✅');
+  closeModal();
+}
+
+function delSvc(id){
+  if(!confirm('¿Eliminar este servicio?'))return;
+  REF.services.child(id).remove();
+  toast('Eliminado','🗑');
+}
+
+function closeModal(){document.getElementById('svcModal').style.display='none';}
+</script>
+</body>
+</html>
